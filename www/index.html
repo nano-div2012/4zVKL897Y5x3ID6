@@ -1,11 +1,181 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#08090c">
+<title>HIXCAM</title>
+<style>
+:root{--bg:#08090c;--glass:rgba(28,30,36,.58);--line:rgba(255,255,255,.17);--white:#f7f8fa;--muted:#a6a9b1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+button,select,input{font:inherit;color:inherit}
+#app{height:100dvh;display:flex;flex-direction:column;position:relative;background:#050609}
+#previewWrap{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at center,#24262d,#050609 72%)}
+#preview{width:100%;height:100%;object-fit:cover;transform:scale(var(--zoom,1));transition:transform .18s;display:block}
+#preview.mirror{transform:scaleX(-1) scale(var(--zoom,1))}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.62),transparent 23%,transparent 65%,rgba(0,0,0,.72));pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,12px);left:0;right:0;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;z-index:4}
+.brand{font-weight:800;letter-spacing:4px;font-size:17px}
+.pill{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border-radius:30px;padding:10px 14px;box-shadow:0 8px 28px #0005}
+.iconbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--glass);backdrop-filter:blur(22px);display:grid;place-items:center;font-size:18px}
+.topright{display:flex;gap:9px}
+#status{position:absolute;top:82px;left:50%;transform:translateX(-50%);font-size:11px;color:#ddd;background:#0008;padding:6px 11px;border-radius:20px;white-space:nowrap}
+.centerline{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.focus{width:70px;height:70px;border:1px solid #fff8;border-radius:14px;opacity:.55}
+.bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:0;right:0;z-index:5;padding:0 18px 10px}
+.zoomrow{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.zoom{border:0;background:#16181dcc;padding:9px 13px;border-radius:24px;font-size:12px;color:#ddd}
+.zoom.active{background:#f4f5f7;color:#08090c;font-weight:800}
+.modes{display:flex;justify-content:center;gap:24px;margin-bottom:19px;font-size:13px;color:#c5c6cb}
+.mode{padding:5px 0;opacity:.7}
+.mode.active{opacity:1;color:white;font-weight:800;border-bottom:2px solid white}
+.controls{display:flex;align-items:center;justify-content:space-between}
+.thumb{width:49px;height:49px;border-radius:13px;border:1px solid #fff7;background:#24262d;overflow:hidden;display:grid;place-items:center;color:#ddd;font-size:10px}
+.shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:transparent;display:grid;place-items:center}
+.shutter:after{content:"";width:58px;height:58px;background:#fff;border-radius:50%}
+.shutter:active{transform:scale(.94)}
+.sidecontrols{display:flex;gap:13px}
+.sidecontrols button{width:45px;height:45px}
+#recordDot{display:none;color:#ff6565;font-weight:800}
+.panel{position:absolute;z-index:10;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-height:72%;overflow:auto;background:rgba(19,21,26,.86);border:1px solid var(--line);border-radius:26px;padding:18px;backdrop-filter:blur(30px);display:none}
+.panel.show{display:block}
+.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:750}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.tile{border:1px solid var(--line);background:#ffffff0b;border-radius:16px;padding:13px 8px;text-align:center;font-size:12px}
+.tile b{display:block;font-size:19px;margin-bottom:5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;font-size:13px;color:#e7e8eb}
+.row input[type=range]{width:48%;accent-color:white}
+.row select{background:#292b32;border:1px solid var(--line);border-radius:10px;padding:7px}
+.action{border:1px solid var(--line);background:#fff;color:#08090c;border-radius:14px;padding:11px 15px;font-weight:750}
+.ghost{background:#ffffff10;color:white}
+#galleryGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#galleryGrid img,#galleryGrid video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#222}
+#editorImage{max-width:100%;max-height:35vh;object-fit:contain;border-radius:12px;display:block;margin:auto}
+.hidden{display:none!important}
+#toast{position:absolute;z-index:20;top:48%;left:50%;transform:translate(-50%,-50%);background:#111d;padding:12px 18px;border:1px solid var(--line);border-radius:16px;display:none;text-align:center}
+#filePick{display:none}
+@media(min-width:700px){#app{max-width:480px;margin:auto;border-left:1px solid #333;border-right:1px solid #333}.bottom{max-width:480px;margin:auto}}
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
-</body>
-</html>
+<body>
+<div id="app">
+ <div id="previewWrap"><video id="preview" autoplay playsinline muted></video><div id="shade"></div></div>
+ <div class="top">
+  <div class="brand">HIXCAM</div>
+  <div class="topright">
+   <button class="iconbtn" id="flashBtn" aria-label="Flash">ϟ</button>
+   <button class="iconbtn" id="settingsBtn" aria-label="Pengaturan">☷</button>
+  </div>
+ </div>
+ <div id="status">Kamera belum aktif</div><div class="centerline"><div class="focus"></div></div>
+ <div class="bottom" id="bottomUI">
+  <div class="zoomrow">
+   <button class="zoom" data-z="0.5">0.5×</button><button class="zoom active" data-z="1">1×</button>
+   <button class="zoom" data-z="2">2×</button><button class="zoom" data-z="5">5×</button><button class="zoom" data-z="10">10×</button>
+  </div>
+  <div class="modes"><span class="mode" data-mode="Video">VIDEO</span><span class="mode active" data-mode="Foto">FOTO</span><span class="mode" data-mode="Potret">POTRET</span><span class="mode" data-mode="Malam">MALAM</span></div>
+  <div class="controls">
+   <button class="thumb" id="galleryBtn">GALERI</button>
+   <button class="shutter" id="captureBtn" aria-label="Ambil foto"></button>
+   <div class="sidecontrols"><button class="iconbtn" id="switchBtn">⇄</button></div>
+  </div>
+ </div>
+ <section class="panel" id="settingsPanel">
+  <div class="panelhead"><span>Pengaturan kamera</span><button class="iconbtn close">×</button></div>
+  <div class="row"><span>Live Photo</span><input id="liveToggle" type="checkbox" checked></div>
+  <div class="row"><span>Durasi klip Live Photo</span><select id="liveDuration"><option value="1">1 detik</option><option value="2">2 detik</option><option value="3" selected>3 detik</option><option value="5">5 detik</option><option value="6">6 detik</option></select></div>
+  <div class="row"><span>Resolusi video</span><select id="quality"><option value="hd" selected>HD 720p</option><option value="full">Tertinggi tersedia</option></select></div>
+  <div class="grid">
+   <button class="tile" id="openEditor"><b>✎</b>Edit foto</button>
+   <button class="tile" id="importLut"><b>◈</b>Impor LUT</button>
+   <button class="tile" id="importXml"><b>⌘</b>Impor GCam XML</button>
+   <button class="tile" id="hdrBtn"><b>HDR</b>HDR (eksperimental)</button>
+   <button class="tile" id="galleryFromSettings"><b>▦</b>Galeri</button>
+   <button class="tile" id="switchFromSettings"><b>⇄</b>Ganti kamera</button>
+  </div>
+  <p style="font-size:11px;color:#aeb0b8;line-height:1.5">Catatan: dukungan flash, zoom optik, HDR, dan kontrol manual bergantung pada perangkat dan WebView. Impor XML hanya memilih file; konfigurasi GCam tidak dapat diterapkan ke kamera browser.</p>
+ </section>
+ <section class="panel" id="galleryPanel">
+  <div class="panelhead"><span>Galeri HIXCAM</span><button class="iconbtn close">×</button></div>
+  <div id="galleryGrid"></div><p id="emptyGallery" style="color:#aaa;text-align:center;font-size:13px">Belum ada foto atau video.</p>
+ </section>
+ <section class="panel" id="editorPanel">
+  <div class="panelhead"><span>Editor foto</span><button class="iconbtn close">×</button></div>
+  <input id="editorPick" type="file" accept="image/*" class="hidden">
+  <img id="editorImage" alt="Pratinjau foto">
+  <div class="row"><span>Rasio</span><select id="ratio"><option value="original">Asli</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="3:4">3:4</option><option value="9:16">9:16</option></select></div>
+  <div class="row"><span>Kecerahan</span><input id="brightness" type="range" min="50" max="150" value="100"></div>
+  <div class="row"><span>Kontras</span><input id="contrast" type="range" min="50" max="180" value="100"></div>
+  <div class="row"><span>Saturasi</span><input id="saturation" type="range" min="0" max="200" value="100"></div>
+  <div class="row"><span>Filter</span><select id="filter"><option value="none">Original</option><option value="grayscale(1)">B&W</option><option value="sepia(.55)">Vintage</option><option value="contrast(1.12) saturate(1.2)">Cinematic</option><option value="sepia(.2) saturate(.8) hue-rotate(175deg)">Cool</option></select></div>
+  <div style="display:flex;gap:8px;justify-content:space-between"><button class="action ghost" id="resetEdit">Reset</button><button class="action" id="saveEdit">Simpan salinan</button></div>
+ </section>
+ <input id="filePick" type="file" accept=".cube,.xml,text/plain,application/xml">
+ <div id="toast"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const video=$('#preview'); let stream=null, facing='environment', zoom=1, torch=false, recorder=null, chunks=[], mediaItems=[], editorURL=null, editorBitmap=null, activeMode='Foto', liveRecorder=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.display='none',2200)}
+function panel(id){$$('.panel').forEach(p=>p.classList.remove('show'));if(id)$(id).classList.add('show');$('#bottomUI').style.display=id?'none':'block'}
+async function startCamera(){
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const constraints={audio:false,video:{facingMode:{ideal:facing},width:{ideal:$('#quality').value==='hd'?1280:3840},height:{ideal:$('#quality').value==='hd'?720:2160}}};
+  stream=await navigator.mediaDevices.getUserMedia(constraints);video.srcObject=stream;await video.play();
+  $('#status').textContent=facing==='environment'?'Kamera belakang aktif':'Kamera depan aktif';
+  applyZoom();
+ }catch(e){$('#status').textContent='Akses kamera ditolak / tidak tersedia';toast('Izinkan akses kamera di pengaturan APK/browser.')}
+}
+function applyZoom(){video.style.setProperty('--zoom',zoom);$$('.zoom').forEach(b=>b.classList.toggle('active',Number(b.dataset.z)===zoom))}
+$$('.zoom').forEach(b=>b.onclick=()=>{zoom=Number(b.dataset.z);applyZoom()});
+$('#switchBtn').onclick=()=>{facing=facing==='environment'?'user':'environment';video.classList.toggle('mirror',facing==='user');startCamera()};
+$('#switchFromSettings').onclick=()=>{$('#switchBtn').click();panel(null)};
+$('#flashBtn').onclick=async()=>{
+ if(!stream){toast('Kamera belum aktif');return}
+ const track=stream.getVideoTracks()[0],caps=track.getCapabilities?.();
+ if(!caps?.torch){toast('Flash/torch tidak didukung perangkat ini');return}
+ try{torch=!torch;await track.applyConstraints({advanced:[{torch}]});$('#flashBtn').style.background=torch?'#fff':'var(--glass)';$('#flashBtn').style.color=torch?'#000':'#fff'}catch(e){toast('Flash tidak dapat diaktifkan')}
+};
+$('#settingsBtn').onclick=()=>panel('#settingsPanel');
+$$('.close').forEach(b=>b.onclick=()=>panel(null));
+$$('.mode').forEach(m=>m.onclick=()=>{activeMode=m.dataset.mode;$$('.mode').forEach(x=>x.classList.toggle('active',x===m));$('#captureBtn').style.borderColor=activeMode==='Video'?'#ff6666':'white';toast(activeMode==='Malam'?'Mode malam: gunakan pencahayaan stabil':'Mode '+activeMode)});
+function addMedia(blob,type){const url=URL.createObjectURL(blob);mediaItems.unshift({url,type,blob});renderGallery();const thumb=$('#galleryBtn');thumb.textContent=type==='image'?'FOTO ✓':'VIDEO ✓'}
+function renderGallery(){const g=$('#galleryGrid');g.innerHTML='';$('#emptyGallery').style.display=mediaItems.length?'none':'block';mediaItems.forEach(item=>{const el=item.type==='image'?document.createElement('img'):document.createElement('video');el.src=item.url;if(item.type==='video')el.muted=true;el.onclick=()=>{if(item.type==='image'){openEditor(item.blob)}else{const w=window.open();if(w)w.location=item.url}};g.appendChild(el)})}
+function canvasBlob(canvas,type='image/jpeg',quality=.94){return new Promise(r=>canvas.toBlob(r,type,quality))}
+async function capturePhoto(){
+ if(!stream||!video.videoWidth){toast('Kamera belum siap');return}
+ const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;const ctx=c.getContext('2d');
+ if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1)}
+ ctx.drawImage(video,0,0,c.width,c.height);const blob=await canvasBlob(c);addMedia(blob,'image');
+ if($('#liveToggle').checked){toast('Foto tersimpan. Live Photo: rekam klip sesudah foto.');recordLiveClip()}
+ else toast('Foto berhasil diambil');
+}
+async function recordLiveClip(){
+ if(!stream||!window.MediaRecorder)return;
+ try{const s=stream;const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));liveRecorder=new MediaRecorder(s,mime?{mimeType:mime}:{});let parts=[];liveRecorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};liveRecorder.onstop=()=>{if(parts.length)addMedia(new Blob(parts,{type:liveRecorder.mimeType||'video/webm'}),'video')};liveRecorder.start();setTimeout(()=>{if(liveRecorder?.state==='recording')liveRecorder.stop()},Number($('#liveDuration').value)*1000)}catch(e){}
+}
+function recordVideo(){
+ if(!stream||!window.MediaRecorder){toast('Perekaman tidak didukung');return}
+ if(recorder?.state==='recording'){recorder.stop();$('#recordDot').style.display='none';return}
+ try{chunks=[];const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>addMedia(new Blob(chunks,{type:recorder.mimeType||'video/webm'}),'video');recorder.start();$('#recordDot').style.display='inline';toast('Merekam video… tekan tombol lagi untuk berhenti')}catch(e){toast('Tidak dapat merekam video')}
+}
+$('#captureBtn').onclick=()=>activeMode==='Video'?recordVideo():capturePhoto();
+$('#galleryBtn').onclick=()=>{panel('#galleryPanel');renderGallery()};
+$('#galleryFromSettings').onclick=()=>{panel('#galleryPanel');renderGallery()};
+$('#openEditor').onclick=()=>{$('#editorPick').click()};
+function openEditor(blob){if(editorURL)URL.revokeObjectURL(editorURL);editorURL=URL.createObjectURL(blob);$('#editorImage').src=editorURL;editorBitmap=new Image();editorBitmap.src=editorURL;editorBitmap.onload=()=>updateEditor();panel('#editorPanel')}
+$('#editorPick').onchange=e=>{if(e.target.files[0])openEditor(e.target.files[0])};
+function updateEditor(){const f=$('#filter').value,b=$('#brightness').value,c=$('#contrast').value,s=$('#saturation').value;$('#editorImage').style.filter=`brightness(${b}%) contrast(${c}%) saturate(${s}%) ${f==='none'?'':f}`;const r=$('#ratio').value;$('#editorImage').style.aspectRatio=r==='original'?'auto':r.replace(':',' / ');$('#editorImage').style.objectFit='contain'}
+['brightness','contrast','saturation','filter','ratio'].forEach(id=>$('#'+id).oninput=updateEditor);
+$('#resetEdit').onclick=()=>{['brightness','contrast','saturation'].forEach((id,i)=>$('#'+id).value=100);$('#filter').value='none';$('#ratio').value='original';updateEditor()};
+$('#saveEdit').onclick=async()=>{if(!editorBitmap)return;const r=$('#ratio').value;let w=editorBitmap.naturalWidth,h=editorBitmap.naturalHeight;if(r!=='original'){const [rw,rh]=r.split(':').map(Number);if(w/h>rw/rh)w=h*rw/rh;else h=w*rh/rw}
+ const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const x=c.getContext('2d');x.filter=$('#editorImage').style.filter;x.drawImage(editorBitmap,(editorBitmap.naturalWidth-w)/2,(editorBitmap.naturalHeight-h)/2,w,h,0,0,c.width,c.height);const blob=await canvasBlob(c);addMedia(blob,'image');toast('Salinan hasil edit tersimpan di galeri HIXCAM')};
+$('#importLut').onclick=()=>{const f=$('#filePick');f.accept='.cube';f.onchange=()=>toast(f.files[0]?'File LUT dipilih. Penerapan LUT 3D belum tersedia di versi HTML ini.':'');f.click()};
+$('#importXml').onclick=()=>{const f=$('#filePick');f.accept='.xml';f.onchange=()=>toast(f.files[0]?'XML dipilih. XML tidak dapat diterapkan ke kamera browser.':'');f.click()};
+$('#hdrBtn').onclick=()=>toast('HDR bergantung dukungan kamera perangkat');
+if(!navigator.mediaDevices?.getUserMedia){$('#status').textContent='Browser tidak mendukung akses kamera';toast('Buka melalui APK/WebView dengan izin kamera atau browser HTTPS')}
+else startCamera();
+</script>
+</body></html>
